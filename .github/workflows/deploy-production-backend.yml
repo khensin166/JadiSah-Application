@@ -1,4 +1,4 @@
-name: "🏆 [Production] Backend – Re-tag & Deploy"
+name: "🏆 [Production] Backend – Re-tag & GitOps Bump"
 
 on:
   push:
@@ -7,11 +7,11 @@ on:
     paths:
       - 'backend/**'
       - '!backend/docs/**'        # Abaikan perubahan docs backend
-      - 'k8s-infra/kubernetes/production/backend-deployment.yml'
 
 env:
   REGISTRY: ghcr.io
   IMAGE_OWNER: ${{ github.repository_owner }}
+  INFRA_REPO: ${{ github.repository_owner }}/k8s-platform-infra
 
 permissions:
   contents: read
@@ -36,50 +36,68 @@ jobs:
 
       - name: "♻️ Re-tag Backend: staging → production"
         run: |
+          COMMIT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           docker pull ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:staging
+          docker tag  ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:staging \
+                      ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:prod-${COMMIT_SHA}
           docker tag  ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:staging \
                       ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:production
           docker tag  ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:staging \
                       ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:latest
+          docker push ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:prod-${COMMIT_SHA}
           docker push ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:production
           docker push ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:latest
 
   # ─────────────────────────────────────────────────────
-  # JOB 2: DEPLOY – Apply backend ke Kubernetes production
+  # JOB 2: GITOPS – Bump image tag production di k8s-platform-infra
+  # ArgoCD akan menandai OutOfSync dan menunggu approval Sync di UI.
   # ─────────────────────────────────────────────────────
-  deploy-backend-production:
-    name: "☸️ Deploy Backend ke Kubernetes (production)"
+  update-gitops-production:
+    name: "🔄 GitOps Bump Backend Tag (production)"
     runs-on: ubuntu-latest
     needs: [retag-backend]
     environment: production
 
     steps:
-      - name: "📥 Checkout code"
+      - name: "📥 Checkout k8s-platform-infra"
         uses: actions/checkout@v4
-
-      - name: "🔗 Koneksi ke Tailscale VPN"
-        uses: tailscale/github-action@v3
         with:
-          oauth-client-id: ${{ secrets.TAILSCALE_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TAILSCALE_CLIENT_SECRET }}
-          tags: tag:ci
-          version: "1.80.3"
+          repository: ${{ env.INFRA_REPO }}
+          ref: main
+          token: ${{ secrets.INFRA_REPO_TOKEN }}
+          path: infra-repo
 
-      - name: "⚙️ Setup kubectl"
+      - name: "🏷️ Update image tag & push ke GitOps repo"
+        working-directory: infra-repo
         run: |
-          echo "${{ secrets.KUBECONFIG_DATA }}" | tr -d '\n\r ' | base64 -d > kubeconfig.yml
-          sed -i 's/127.0.0.1/100.79.211.49/g' kubeconfig.yml
-          echo "KUBECONFIG=$PWD/kubeconfig.yml" >> $GITHUB_ENV
+          COMMIT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          MANIFEST="apps/jadisah/production/backend-deployment.yml"
+          NEW_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/jadisah-backend:prod-${COMMIT_SHA}"
 
-      - name: "🚀 Apply & Rollout backend ke namespace production"
-        run: |
-          kubectl apply -f k8s-infra/kubernetes/production/namespace.yml
-          kubectl apply -f k8s-infra/kubernetes/production/ingress.yml
-          kubectl apply -f k8s-infra/kubernetes/production/backend-deployment.yml
-          kubectl set image deployment/backend backend=ghcr.io/${{ env.IMAGE_OWNER }}/jadisah-backend:production -n production
-          kubectl rollout status deployment/backend -n production --timeout=180s
+          sed -i -E "s|image: ghcr\.io/.*/jadisah-backend:.*|image: ${NEW_IMAGE}|g" "${MANIFEST}"
 
-      - name: "🎉 Deploy berhasil!"
-        run: |
-          echo "Backend production berhasil di-deploy!"
-          kubectl get pods -n production -l app=backend
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet "${MANIFEST}"; then
+            echo "Tidak ada perubahan image tag pada ${MANIFEST}."
+            exit 0
+          fi
+
+          git add "${MANIFEST}"
+          git commit -m "chore(production): bump backend image to prod-${COMMIT_SHA}"
+
+          PUSHED=false
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin main; then
+              PUSHED=true
+              break
+            fi
+            echo "Push conflict (percobaan ${i}/3), mencoba rebase ulang..."
+            sleep 3
+          done
+
+          if [ "${PUSHED}" != "true" ]; then
+            echo "Gagal push ke ${INFRA_REPO} setelah 3 percobaan."
+            exit 1
+          fi

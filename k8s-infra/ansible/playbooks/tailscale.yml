@@ -1,6 +1,0 @@
----
-- name: Verify Tailscale
-  hosts: all
-  become: yes
-  roles:
-    - tailscale
