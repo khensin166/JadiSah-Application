@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -18,10 +19,21 @@ const (
 // Middleware returns a gin.HandlerFunc that logs requests in structured JSON.
 func Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if c.Request.URL.Path == "/metrics" {
+			c.Next()
+			return
+		}
+
 		start := time.Now()
 
-		// 1. Trace ID extraction or generation
-		traceID := c.GetHeader(TraceIDHeader)
+		// 1. Trace ID: prioritaskan OpenTelemetry TraceID agar sinkron dengan Grafana Tempo
+		var traceID string
+		if spanCtx := trace.SpanFromContext(c.Request.Context()).SpanContext(); spanCtx.IsValid() {
+			traceID = spanCtx.TraceID().String()
+		}
+		if traceID == "" {
+			traceID = c.GetHeader(TraceIDHeader)
+		}
 		if traceID == "" {
 			traceID = uuid.New().String()
 		}

@@ -1,11 +1,16 @@
 package main
 
 import (
+	"context"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 
 	apigen "github.com/khensin166/JadiSah-Application/backend/generated/api"
 	"github.com/khensin166/JadiSah-Application/backend/internal/api"
@@ -13,15 +18,27 @@ import (
 	"github.com/khensin166/JadiSah-Application/backend/internal/db"
 	"github.com/khensin166/JadiSah-Application/backend/internal/logger"
 	"github.com/khensin166/JadiSah-Application/backend/internal/models"
+	"github.com/khensin166/JadiSah-Application/backend/internal/telemetry"
 )
 
 func main() {
 	// 1. Multi-path .env load (mendukung eksekusi dari root, backend/, atau backend/cmd/server/)
 	_ = godotenv.Load(".env", "../.env", "../../.env")
 
-	// 2. Inisialisasi Structured JSON Logger
+	// 2. Inisialisasi Structured JSON Logger & OpenTelemetry Tracer
 	log := logger.Init()
 	log.Info("Starting JadiSah backend service initialization...")
+
+	shutdownTracer, serviceName, err := telemetry.InitTracer(context.Background())
+	if err != nil {
+		log.Warn("Failed to initialize OpenTelemetry tracer, continuing without tracing", "error", err.Error())
+	} else {
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = shutdownTracer(ctx)
+		}()
+	}
 
 	// 3. Initialize database
 	database, err := db.Init()
@@ -74,8 +91,15 @@ func main() {
 	}
 
 	r := gin.New()
+	r.Use(otelgin.Middleware(serviceName, otelgin.WithFilter(func(req *http.Request) bool {
+		return req.URL.Path != "/metrics"
+	})))
+	r.Use(telemetry.PrometheusMiddleware())
 	r.Use(logger.Middleware())
 	r.Use(logger.Recovery())
+
+	// Prometheus metrics endpoint (di-scrape otomatis oleh Prometheus via pod annotation)
+	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 	// CORS Setup
 	r.Use(cors.New(cors.Config{

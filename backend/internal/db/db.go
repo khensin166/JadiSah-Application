@@ -9,6 +9,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+	"gorm.io/plugin/opentelemetry/tracing"
 )
 
 func Init() (*gorm.DB, error) {
@@ -51,6 +52,10 @@ func Init() (*gorm.DB, error) {
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	if err := db.Use(tracing.NewPlugin(tracing.WithoutMetrics())); err != nil {
+		return nil, fmt.Errorf("failed to register gorm opentelemetry plugin: %w", err)
 	}
 
 	return db, nil

@@ -17,8 +17,9 @@ func (s *Server) GetMyProfile(c *gin.Context) {
 	}
 
 	// 2. Fetch user profile from database with roles
+	ctx := c.Request.Context()
 	var user models.User
-	if err := s.db.Preload("Roles.Permissions").First(&user, "id = ?", userID).Error; err != nil {
+	if err := s.db.WithContext(ctx).Preload("Roles.Permissions").First(&user, "id = ?", userID).Error; err != nil {
 		c.JSON(http.StatusNotFound, apigen.NotFound{Message: "user not found"})
 		return
 	}
@@ -44,7 +45,7 @@ func (s *Server) GetMyProfile(c *gin.Context) {
 
 	// Query ACCEPTED links where user is either requester or partner
 	// Using Limit(1).Find avoids noisy "record not found" log when user has no partner yet
-	err := s.db.Preload("Requester").Preload("Partner").
+	err := s.db.WithContext(ctx).Preload("Requester").Preload("Partner").
 		Where("(requester_id = ? OR partner_id = ?) AND status = ?", user.ID, user.ID, models.Accepted).
 		Limit(1).
 		Find(&coupleLinks).Error
@@ -114,7 +115,7 @@ func (s *Server) UpdateMyProfile(c *gin.Context) {
 	}
 
 	if len(updates) > 0 {
-		if err := s.db.Model(&models.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
+		if err := s.db.WithContext(c.Request.Context()).Model(&models.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to update profile"})
 			return
 		}
