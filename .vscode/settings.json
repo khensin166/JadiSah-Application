@@ -1,0 +1,9 @@
+{
+  "yaml.schemas": {
+    "kubernetes": [
+      "k8s-infra/kubernetes/**/*.yml",
+      "k8s-infra/kubernetes/**/*.yaml"
+    ]
+  }
+}
+
