@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -123,9 +124,21 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ready"})
 	})
 
-	// CORS Setup
+	// CORS Setup (jika ALLOWED_ORIGINS diset di env, hanya izinkan origin tersebut)
+	allowedOrigins := make(map[string]struct{})
+	for _, o := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
+		if trimmed := strings.TrimSpace(o); trimmed != "" {
+			allowedOrigins[trimmed] = struct{}{}
+		}
+	}
 	r.Use(cors.New(cors.Config{
-		AllowOriginFunc:  func(origin string) bool { return true },
+		AllowOriginFunc: func(origin string) bool {
+			if len(allowedOrigins) == 0 {
+				return true
+			}
+			_, ok := allowedOrigins[origin]
+			return ok
+		},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type", "Authorization", "Accept", "X-Request-ID"},
 		ExposeHeaders:    []string{"Set-Cookie", "Set-Auth-Token", "X-Request-ID"},
