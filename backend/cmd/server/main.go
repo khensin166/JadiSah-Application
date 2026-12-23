@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -92,14 +95,33 @@ func main() {
 
 	r := gin.New()
 	r.Use(otelgin.Middleware(serviceName, otelgin.WithFilter(func(req *http.Request) bool {
-		return req.URL.Path != "/metrics"
+		switch req.URL.Path {
+		case "/metrics", "/api/ping", "/readyz":
+			return false
+		default:
+			return true
+		}
 	})))
 	r.Use(telemetry.PrometheusMiddleware())
 	r.Use(logger.Middleware())
 	r.Use(logger.Recovery())
 
-	// Prometheus metrics endpoint (di-scrape otomatis oleh Prometheus via pod annotation)
+	// System endpoints: Prometheus metrics & Kubernetes readiness probe (liveness/startup pakai /api/ping yang sudah ada)
 	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
+	r.GET("/readyz", func(c *gin.Context) {
+		sqlDB, dbErr := database.DB()
+		if dbErr != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		if pingErr := sqlDB.PingContext(ctx); pingErr != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ready"})
+	})
 
 	// CORS Setup
 	r.Use(cors.New(cors.Config{
@@ -127,12 +149,30 @@ func main() {
 		port = "8080"
 	}
 
-	log.Info("Starting HTTP server", "port", port, "address", ":"+port)
-	if err := r.Run(":" + port); err != nil {
-		log.Error("Failed to start HTTP server", "error", map[string]any{
-			"type":  "ServerStartError",
-			"stack": err.Error(),
-		})
-		os.Exit(1)
+	srv := &http.Server{
+		Addr:    ":" + port,
+		Handler: r,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
+	go func() {
+		log.Info("Starting HTTP server", "port", port, "address", srv.Addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("Failed to start HTTP server", "error", map[string]any{
+				"type":  "ServerStartError",
+				"stack": err.Error(),
+			})
+			os.Exit(1)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Info("Shutting down HTTP server gracefully...")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Error("HTTP server forced to shutdown", "error", err.Error())
 	}
 }

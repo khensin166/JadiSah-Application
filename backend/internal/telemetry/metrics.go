@@ -31,7 +31,8 @@ var (
 // PrometheusMiddleware records HTTP request count and duration metrics per route template.
 func PrometheusMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.URL.Path == "/metrics" {
+		switch c.Request.URL.Path {
+		case "/metrics", "/api/ping", "/readyz":
 			c.Next()
 			return
 		}

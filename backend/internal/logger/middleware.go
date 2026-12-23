@@ -19,7 +19,8 @@ const (
 // Middleware returns a gin.HandlerFunc that logs requests in structured JSON.
 func Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.URL.Path == "/metrics" {
+		switch c.Request.URL.Path {
+		case "/metrics", "/api/ping", "/readyz":
 			c.Next()
 			return
 		}
