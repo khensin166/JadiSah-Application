@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	apigen "github.com/khensin166/JadiSah-Application/backend/generated/api"
 	"github.com/khensin166/JadiSah-Application/backend/internal/models"
+	"github.com/khensin166/JadiSah-Application/backend/internal/telemetry"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	"gorm.io/gorm"
 )
@@ -41,8 +42,11 @@ func (s *Server) AdminListRoles(c *gin.Context) {
 		return
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.AdminListRoles")
+	defer span.End()
+
 	var roles []models.Role
-	if err := s.db.Preload("Permissions").Order("name").Find(&roles).Error; err != nil {
+	if err := s.db.WithContext(ctx).Preload("Permissions").Order("name").Find(&roles).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to fetch roles"})
 		return
 	}
@@ -70,6 +74,9 @@ func (s *Server) AdminListUsers(c *gin.Context, params apigen.AdminListUsersPara
 		return
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.AdminListUsers")
+	defer span.End()
+
 	page := 1
 	if params.Page != nil && *params.Page > 0 {
 		page = *params.Page
@@ -79,7 +86,7 @@ func (s *Server) AdminListUsers(c *gin.Context, params apigen.AdminListUsersPara
 		perPage = min(*params.PerPage, maxPerPage)
 	}
 
-	query := s.db.Model(&models.User{})
+	query := s.db.WithContext(ctx).Model(&models.User{})
 	if params.Q != nil && strings.TrimSpace(*params.Q) != "" {
 		like := "%" + strings.TrimSpace(*params.Q) + "%"
 		query = query.Where("email ILIKE ? OR first_name ILIKE ? OR last_name ILIKE ?", like, like, like)
@@ -122,6 +129,9 @@ func (s *Server) AdminSetUserRoles(c *gin.Context, userId apigen.UserId) {
 		return
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.AdminSetUserRoles")
+	defer span.End()
+
 	var req apigen.SetUserRolesRequest
 	if err := c.ShouldBindJSON(&req); err != nil || len(req.Roles) == 0 {
 		c.JSON(http.StatusBadRequest, apigen.BadRequest{Message: "roles must be a non-empty array"})
@@ -145,7 +155,7 @@ func (s *Server) AdminSetUserRoles(c *gin.Context, userId apigen.UserId) {
 	}
 
 	var user models.User
-	err := s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.First(&user, "id = ?", userId).Error; err != nil {
 			return err
 		}
@@ -184,6 +194,10 @@ func (s *Server) AdminSetUserSubscription(c *gin.Context, userId apigen.UserId) 
 		return
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.AdminSetUserSubscription")
+	defer span.End()
+	db := s.db.WithContext(ctx)
+
 	var req apigen.SetUserSubscriptionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, apigen.BadRequest{Message: "invalid request body"})
@@ -201,7 +215,7 @@ func (s *Server) AdminSetUserSubscription(c *gin.Context, userId apigen.UserId) 
 	}
 
 	var user models.User
-	if err := s.db.First(&user, "id = ?", userId).Error; err != nil {
+	if err := db.First(&user, "id = ?", userId).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, apigen.NotFound{Message: "user not found"})
 			return
@@ -210,7 +224,7 @@ func (s *Server) AdminSetUserSubscription(c *gin.Context, userId apigen.UserId) 
 		return
 	}
 
-	err := s.db.Model(&user).Updates(map[string]any{
+	err := db.Model(&user).Updates(map[string]any{
 		"subscription_tier":       tier,
 		"subscription_expires_at": req.ExpiresAt,
 	}).Error
@@ -219,7 +233,7 @@ func (s *Server) AdminSetUserSubscription(c *gin.Context, userId apigen.UserId) 
 		return
 	}
 
-	if err := s.db.Preload("Roles").First(&user, "id = ?", userId).Error; err != nil {
+	if err := db.Preload("Roles").First(&user, "id = ?", userId).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to reload user"})
 		return
 	}

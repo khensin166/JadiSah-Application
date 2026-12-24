@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,22 +29,11 @@ func main() {
 	// 1. Multi-path .env load (mendukung eksekusi dari root, backend/, atau backend/cmd/server/)
 	_ = godotenv.Load(".env", "../.env", "../../.env")
 
-	// 2. Inisialisasi Structured JSON Logger & OpenTelemetry Tracer
+	// 2. Inisialisasi Structured JSON Logger
 	log := logger.Init()
 	log.Info("Starting JadiSah backend service initialization...")
 
-	shutdownTracer, serviceName, err := telemetry.InitTracer(context.Background())
-	if err != nil {
-		log.Warn("Failed to initialize OpenTelemetry tracer, continuing without tracing", "error", err.Error())
-	} else {
-		defer func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			_ = shutdownTracer(ctx)
-		}()
-	}
-
-	// 3. Initialize database
+	// 3. Initialize database, schema migration & seeding (sebelum tracer aktif agar DDL startup tidak memenuhi Tempo)
 	database, err := db.Init()
 	if err != nil {
 		log.Error("Failed to initialize database connection", "error", map[string]any{
@@ -63,13 +53,27 @@ func main() {
 	}
 	log.Info("Database schema migration completed")
 
-	// 4. Seed Default Data
 	if err := db.SeedRolesAndPermissions(database); err != nil {
 		log.Error("Failed to seed database roles and permissions", "error", map[string]any{
 			"type":  "DatabaseSeederError",
 			"stack": err.Error(),
 		})
 		os.Exit(1)
+	}
+
+	// 4. Inisialisasi OpenTelemetry Tracer & aktifkan GORM SQL tracing untuk request runtime
+	shutdownTracer, serviceName, err := telemetry.InitTracer(context.Background())
+	if err != nil {
+		log.Warn("Failed to initialize OpenTelemetry tracer, continuing without tracing", "error", err.Error())
+	} else {
+		defer func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = shutdownTracer(ctx)
+		}()
+	}
+	if err := db.EnableTracing(database); err != nil {
+		log.Warn("Failed to enable GORM OpenTelemetry tracing", "error", err.Error())
 	}
 
 	secret := os.Getenv("LIMEN_SECRET")
@@ -123,9 +127,21 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ready"})
 	})
 
-	// CORS Setup
+	// CORS Setup (jika ALLOWED_ORIGINS diset di env, hanya izinkan origin tersebut)
+	allowedOrigins := make(map[string]struct{})
+	for _, o := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
+		if trimmed := strings.TrimSpace(o); trimmed != "" {
+			allowedOrigins[trimmed] = struct{}{}
+		}
+	}
 	r.Use(cors.New(cors.Config{
-		AllowOriginFunc:  func(origin string) bool { return true },
+		AllowOriginFunc: func(origin string) bool {
+			if len(allowedOrigins) == 0 {
+				return true
+			}
+			_, ok := allowedOrigins[origin]
+			return ok
+		},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Length", "Content-Type", "Authorization", "Accept", "X-Request-ID"},
 		ExposeHeaders:    []string{"Set-Cookie", "Set-Auth-Token", "X-Request-ID"},

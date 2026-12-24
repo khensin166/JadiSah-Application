@@ -12,7 +12,13 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
 )
+
+// StartSpan starts a child OpenTelemetry span under ctx.
+func StartSpan(ctx context.Context, name string, attrs ...attribute.KeyValue) (context.Context, trace.Span) {
+	return otel.Tracer("jadisah-backend").Start(ctx, name, trace.WithAttributes(attrs...))
+}
 
 // InitTracer initializes the global OpenTelemetry TracerProvider using OTLP gRPC.
 // If OTEL_EXPORTER_OTLP_ENDPOINT is unset, it returns a no-op shutdown function so

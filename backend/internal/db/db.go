@@ -54,9 +54,14 @@ func Init() (*gorm.DB, error) {
 		return nil, err
 	}
 
-	if err := db.Use(tracing.NewPlugin(tracing.WithoutMetrics())); err != nil {
-		return nil, fmt.Errorf("failed to register gorm opentelemetry plugin: %w", err)
-	}
-
 	return db, nil
+}
+
+// EnableTracing registers the GORM OpenTelemetry plugin using the active global TracerProvider.
+// Call this after InitTracer and startup migrations/seeding so startup DDL does not pollute Tempo.
+func EnableTracing(db *gorm.DB) error {
+	if err := db.Use(tracing.NewPlugin(tracing.WithoutMetrics())); err != nil {
+		return fmt.Errorf("failed to register gorm opentelemetry plugin: %w", err)
+	}
+	return nil
 }

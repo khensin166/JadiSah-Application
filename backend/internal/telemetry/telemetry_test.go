@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 func TestInitTracerNoOpWithoutEndpoint(t *testing.T) {
@@ -40,4 +41,12 @@ func TestPrometheusMiddleware(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d", w.Code)
 	}
+}
+
+func TestStartSpan(t *testing.T) {
+	ctx, span := StartSpan(context.Background(), "test.op", attribute.String("k", "v"))
+	if ctx == nil || span == nil {
+		t.Fatal("expected non-nil context and span")
+	}
+	span.End()
 }
