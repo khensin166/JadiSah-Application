@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -63,6 +64,23 @@ func Middleware() gin.HandlerFunc {
 		}
 
 		clientIP := c.ClientIP()
+		cfRay := c.GetHeader("CF-Ray")
+		respBytes := max(c.Writer.Size(), 0)
+
+		// Attach inbound/outbound context onto active OTel span (visible in Tempo)
+		if span := trace.SpanFromContext(c.Request.Context()); span.IsRecording() {
+			spanAttrs := []attribute.KeyValue{
+				attribute.Int("http.response.body.size", respBytes),
+				attribute.String("http.client_ip", clientIP),
+			}
+			if cfRay != "" {
+				spanAttrs = append(spanAttrs, attribute.String("http.cf_ray", cfRay))
+			}
+			if uid, ok := userIDVal.(string); ok && uid != "" {
+				spanAttrs = append(spanAttrs, attribute.String("user.id", uid))
+			}
+			span.SetAttributes(spanAttrs...)
+		}
 
 		// 5. Build log attributes
 		attrs := []slog.Attr{
@@ -71,8 +89,12 @@ func Middleware() gin.HandlerFunc {
 			slog.String("method", method),
 			slog.String("path", path),
 			slog.Int("status_code", status),
+			slog.Int("response_bytes", respBytes),
 			slog.String("client_ip", clientIP),
 			slog.Float64("latency_ms", latencyMs),
+		}
+		if cfRay != "" {
+			attrs = append(attrs, slog.String("cf_ray", cfRay))
 		}
 
 		// 6. Handle Errors (if any registered in gin.Context)

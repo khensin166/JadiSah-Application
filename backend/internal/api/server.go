@@ -8,7 +8,9 @@ import (
 	"github.com/google/uuid"
 	apigen "github.com/khensin166/JadiSah-Application/backend/generated/api"
 	"github.com/khensin166/JadiSah-Application/backend/internal/logger"
+	"github.com/khensin166/JadiSah-Application/backend/internal/telemetry"
 	"github.com/thecodearcher/limen"
+	"go.opentelemetry.io/otel/attribute"
 	"gorm.io/gorm"
 )
 
@@ -29,7 +31,10 @@ func NewServer(auth *limen.Limen, db *gorm.DB) *Server {
 // authenticate validates the Limen session and returns the userID if valid.
 // It writes the error response itself and returns ok=false when the request must stop.
 func (s *Server) authenticate(c *gin.Context) (uuid.UUID, bool) {
-	session, err := s.auth.GetSession(c.Request)
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.authenticate")
+	defer span.End()
+
+	session, err := s.auth.GetSession(c.Request.WithContext(ctx))
 	if err != nil || session == nil || session.User == nil {
 		c.JSON(http.StatusUnauthorized, apigen.Unauthorized{Message: "unauthorized"})
 		return uuid.Nil, false
@@ -52,8 +57,11 @@ func (s *Server) authorize(c *gin.Context, action string) (uuid.UUID, bool) {
 		return uuid.Nil, false
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.authorize", attribute.String("auth.action", action))
+	defer span.End()
+
 	var count int64
-	err := s.db.Table("user_roles").
+	err := s.db.WithContext(ctx).Table("user_roles").
 		Joins("JOIN role_permissions ON role_permissions.role_id = user_roles.role_id").
 		Joins("JOIN permissions ON permissions.id = role_permissions.permission_id").
 		Where("user_roles.user_id = ? AND permissions.action = ?", userID, action).

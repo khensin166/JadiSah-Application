@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	apigen "github.com/khensin166/JadiSah-Application/backend/generated/api"
 	"github.com/khensin166/JadiSah-Application/backend/internal/models"
+	"github.com/khensin166/JadiSah-Application/backend/internal/telemetry"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
@@ -16,8 +17,10 @@ func (s *Server) GetMyProfile(c *gin.Context) {
 		return
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.GetMyProfile")
+	defer span.End()
+
 	// 2. Fetch user profile from database with roles
-	ctx := c.Request.Context()
 	var user models.User
 	if err := s.db.WithContext(ctx).Preload("Roles.Permissions").First(&user, "id = ?", userID).Error; err != nil {
 		c.JSON(http.StatusNotFound, apigen.NotFound{Message: "user not found"})
@@ -98,6 +101,9 @@ func (s *Server) UpdateMyProfile(c *gin.Context) {
 		return
 	}
 
+	ctx, span := telemetry.StartSpan(c.Request.Context(), "api.UpdateMyProfile")
+	defer span.End()
+
 	// 2. Parse Request Body
 	var req apigen.UpdateProfileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -115,7 +121,7 @@ func (s *Server) UpdateMyProfile(c *gin.Context) {
 	}
 
 	if len(updates) > 0 {
-		if err := s.db.WithContext(c.Request.Context()).Model(&models.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
+		if err := s.db.WithContext(ctx).Model(&models.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to update profile"})
 			return
 		}
