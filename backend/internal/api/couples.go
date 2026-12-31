@@ -33,6 +33,7 @@ func (s *Server) CreateCoupleInvitation(c *gin.Context) {
 	// Fetch user to get their email (since we only have userID from authenticate)
 	var user models.User
 	if err := db.Select("email").Where("id = ?", userID).First(&user).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to fetch user"})
 		return
 	}
@@ -48,6 +49,7 @@ func (s *Server) CreateCoupleInvitation(c *gin.Context) {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, apigen.NotFound{Message: "partner email not found"})
 		} else {
+			telemetry.RecordError(span, err)
 			c.JSON(http.StatusInternalServerError, apigen.Error{Message: "database error"})
 		}
 		return
@@ -85,6 +87,7 @@ func (s *Server) CreateCoupleInvitation(c *gin.Context) {
 	}
 
 	if err := db.Create(&link).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to create invitation"})
 		return
 	}
@@ -105,8 +108,16 @@ func (s *Server) ListCoupleInvitations(c *gin.Context) {
 	var incoming []models.CoupleLink
 	var outgoing []models.CoupleLink
 
-	db.Preload("Requester").Preload("Partner").Where("partner_id = ? AND status = ?", userID, models.Pending).Find(&incoming)
-	db.Preload("Requester").Preload("Partner").Where("requester_id = ? AND status = ?", userID, models.Pending).Find(&outgoing)
+	if err := db.Preload("Requester").Preload("Partner").Where("partner_id = ? AND status = ?", userID, models.Pending).Find(&incoming).Error; err != nil {
+		telemetry.RecordError(span, err)
+		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to list incoming invitations"})
+		return
+	}
+	if err := db.Preload("Requester").Preload("Partner").Where("requester_id = ? AND status = ?", userID, models.Pending).Find(&outgoing).Error; err != nil {
+		telemetry.RecordError(span, err)
+		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to list outgoing invitations"})
+		return
+	}
 
 	res := apigen.CoupleInvitationList{
 		Incoming: make([]apigen.CoupleLink, len(incoming)),
@@ -154,6 +165,7 @@ func (s *Server) AcceptCoupleInvitation(c *gin.Context, invitationId apigen.Invi
 	link.RespondedAt = &now
 
 	if err := db.Save(&link).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to accept invitation"})
 		return
 	}
@@ -209,6 +221,7 @@ func (s *Server) updateInvitationStatus(c *gin.Context, invitationId uuid.UUID, 
 	link.RespondedAt = &now
 
 	if err := db.Save(&link).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to update invitation"})
 		return
 	}
@@ -231,6 +244,7 @@ func (s *Server) GetMyCouple(c *gin.Context) {
 		Where("(requester_id = ? OR partner_id = ?) AND status = ?", userID, userID, models.Accepted).
 		Limit(1).
 		Find(&coupleLinks).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to retrieve couple link"})
 		return
 	}
@@ -268,6 +282,7 @@ func (s *Server) UnlinkMyCouple(c *gin.Context) {
 	if err := db.Where("(requester_id = ? OR partner_id = ?) AND status = ?", userID, userID, models.Accepted).
 		Limit(1).
 		Find(&coupleLinks).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to retrieve couple link"})
 		return
 	}
@@ -283,6 +298,7 @@ func (s *Server) UnlinkMyCouple(c *gin.Context) {
 	link.RespondedAt = &now
 
 	if err := db.Save(&link).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to unlink couple"})
 		return
 	}

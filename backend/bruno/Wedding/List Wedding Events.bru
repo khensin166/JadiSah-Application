@@ -1,0 +1,19 @@
+meta {
+  name: List Wedding Events
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/api/wedding/events
+  body: none
+  auth: bearer
+}
+
+headers {
+  Origin: {{url}}
+}
+
+auth:bearer {
+  token: {{token}}
+}

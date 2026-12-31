@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -8,6 +9,7 @@ import (
 	"github.com/khensin166/JadiSah-Application/backend/internal/models"
 	"github.com/khensin166/JadiSah-Application/backend/internal/telemetry"
 	openapi_types "github.com/oapi-codegen/runtime/types"
+	"gorm.io/gorm"
 )
 
 // GetMyProfile implements apigen.ServerInterface.
@@ -23,7 +25,12 @@ func (s *Server) GetMyProfile(c *gin.Context) {
 	// 2. Fetch user profile from database with roles
 	var user models.User
 	if err := s.db.WithContext(ctx).Preload("Roles.Permissions").First(&user, "id = ?", userID).Error; err != nil {
-		c.JSON(http.StatusNotFound, apigen.NotFound{Message: "user not found"})
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, apigen.NotFound{Message: "user not found"})
+			return
+		}
+		telemetry.RecordError(span, err)
+		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to fetch user profile"})
 		return
 	}
 
@@ -122,6 +129,7 @@ func (s *Server) UpdateMyProfile(c *gin.Context) {
 
 	if len(updates) > 0 {
 		if err := s.db.WithContext(ctx).Model(&models.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
+			telemetry.RecordError(span, err)
 			c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to update profile"})
 			return
 		}

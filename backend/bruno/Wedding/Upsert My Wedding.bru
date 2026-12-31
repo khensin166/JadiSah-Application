@@ -1,0 +1,38 @@
+meta {
+  name: Upsert My Wedding
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{url}}/api/wedding/me
+  body: json
+  auth: bearer
+}
+
+headers {
+  Origin: {{url}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "title": "The Wedding of Sarah & Dimas",
+    "bride_name": "Sarah Amanda",
+    "groom_name": "Dimas Prasetyo",
+    "wedding_date": "2026-12-12",
+    "venue_name": "The Dharmawangsa Hotel, Jakarta Selatan",
+    "slug": "sarah-dimas"
+  }
+}
+
+docs {
+  # Upsert My Wedding
+  Membuat atau memperbarui detail workspace pernikahan.
+  - `200 OK`: Data tersimpan.
+  - `400 Bad Request`: Validasi gagal (misal format tanggal bukan YYYY-MM-DD atau slug tidak valid).
+  - `409 Conflict`: Slug sudah digunakan pernikahan lain.
+}

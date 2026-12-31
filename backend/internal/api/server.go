@@ -67,6 +67,7 @@ func (s *Server) authorize(c *gin.Context, action string) (uuid.UUID, bool) {
 		Where("user_roles.user_id = ? AND permissions.action = ?", userID, action).
 		Count(&count).Error
 	if err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to check permission"})
 		return uuid.Nil, false
 	}

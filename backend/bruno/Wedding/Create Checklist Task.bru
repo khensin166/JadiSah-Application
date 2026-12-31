@@ -1,0 +1,28 @@
+meta {
+  name: Create Checklist Task
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}/api/wedding/checklist
+  body: json
+  auth: bearer
+}
+
+headers {
+  Origin: {{url}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "title": "Food tasting menu buffet & gubukan catering",
+    "category": "Catering",
+    "due_date": "15 Okt 2026",
+    "is_completed": false
+  }
+}

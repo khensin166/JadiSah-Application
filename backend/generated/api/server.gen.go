@@ -91,6 +91,27 @@ func (e SubscriptionTier) Valid() bool {
 	}
 }
 
+// Defines values for WeddingEventStatus.
+const (
+	Completed WeddingEventStatus = "completed"
+	Ongoing   WeddingEventStatus = "ongoing"
+	Upcoming  WeddingEventStatus = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the WeddingEventStatus enum.
+func (e WeddingEventStatus) Valid() bool {
+	switch e {
+	case Completed:
+		return true
+	case Ongoing:
+		return true
+	case Upcoming:
+		return true
+	default:
+		return false
+	}
+}
+
 // AdminUser defines model for AdminUser.
 type AdminUser struct {
 	CreatedAt             time.Time           `json:"created_at"`
@@ -109,6 +130,23 @@ type AdminUserPage struct {
 	Page    int         `json:"page"`
 	PerPage int         `json:"per_page"`
 	Total   int64       `json:"total"`
+}
+
+// ChecklistTask defines model for ChecklistTask.
+type ChecklistTask struct {
+	// Category Example: Catering
+	Category  string    `json:"category"`
+	CreatedAt time.Time `json:"created_at"`
+
+	// DueDate Example: 15 Okt 2026
+	DueDate     string             `json:"due_date"`
+	Id          openapi_types.UUID `json:"id"`
+	IsCompleted bool               `json:"is_completed"`
+
+	// Title Example: Food tasting menu buffet
+	Title     string             `json:"title"`
+	UpdatedAt time.Time          `json:"updated_at"`
+	WeddingId openapi_types.UUID `json:"wedding_id"`
 }
 
 // CoupleInvitationList defines model for CoupleInvitationList.
@@ -130,9 +168,27 @@ type CoupleLink struct {
 // CoupleLinkStatus defines model for CoupleLinkStatus.
 type CoupleLinkStatus string
 
+// CreateChecklistTaskRequest defines model for CreateChecklistTaskRequest.
+type CreateChecklistTaskRequest struct {
+	Category    *string `json:"category,omitempty"`
+	DueDate     *string `json:"due_date,omitempty"`
+	IsCompleted *bool   `json:"is_completed,omitempty"`
+	Title       string  `json:"title"`
+}
+
 // CreateCoupleInvitationRequest defines model for CreateCoupleInvitationRequest.
 type CreateCoupleInvitationRequest struct {
 	PartnerEmail openapi_types.Email `json:"partner_email"`
+}
+
+// CreateWeddingEventRequest defines model for CreateWeddingEventRequest.
+type CreateWeddingEventRequest struct {
+	EndTime   string              `json:"end_time"`
+	Location  *string             `json:"location,omitempty"`
+	SortOrder *int                `json:"sort_order,omitempty"`
+	StartTime string              `json:"start_time"`
+	Status    *WeddingEventStatus `json:"status,omitempty"`
+	Title     string              `json:"title"`
 }
 
 // Error defines model for Error.
@@ -199,10 +255,40 @@ type SetUserSubscriptionRequest struct {
 // SubscriptionTier defines model for SubscriptionTier.
 type SubscriptionTier string
 
+// UpdateChecklistTaskRequest defines model for UpdateChecklistTaskRequest.
+type UpdateChecklistTaskRequest struct {
+	Category    *string `json:"category,omitempty"`
+	DueDate     *string `json:"due_date,omitempty"`
+	IsCompleted *bool   `json:"is_completed,omitempty"`
+	Title       *string `json:"title,omitempty"`
+}
+
 // UpdateProfileRequest defines model for UpdateProfileRequest.
 type UpdateProfileRequest struct {
 	FirstName *string `json:"first_name,omitempty"`
 	LastName  *string `json:"last_name,omitempty"`
+}
+
+// UpdateWeddingEventRequest defines model for UpdateWeddingEventRequest.
+type UpdateWeddingEventRequest struct {
+	EndTime   *string             `json:"end_time,omitempty"`
+	Location  *string             `json:"location,omitempty"`
+	SortOrder *int                `json:"sort_order,omitempty"`
+	StartTime *string             `json:"start_time,omitempty"`
+	Status    *WeddingEventStatus `json:"status,omitempty"`
+	Title     *string             `json:"title,omitempty"`
+}
+
+// UpsertWeddingRequest defines model for UpsertWeddingRequest.
+type UpsertWeddingRequest struct {
+	BrideName string  `json:"bride_name"`
+	GroomName string  `json:"groom_name"`
+	Slug      string  `json:"slug"`
+	Title     string  `json:"title"`
+	VenueName *string `json:"venue_name,omitempty"`
+
+	// WeddingDate Example: 2026-12-12
+	WeddingDate *string `json:"wedding_date,omitempty"`
 }
 
 // UserSummary defines model for UserSummary.
@@ -213,8 +299,67 @@ type UserSummary struct {
 	LastName  *string             `json:"last_name,omitempty"`
 }
 
+// Wedding defines model for Wedding.
+type Wedding struct {
+	// BrideName Example: Sarah Amanda
+	BrideName    string              `json:"bride_name"`
+	CoupleLinkId *openapi_types.UUID `json:"couple_link_id,omitempty"`
+	CreatedAt    time.Time           `json:"created_at"`
+
+	// GroomName Example: Dimas Prasetyo
+	GroomName string             `json:"groom_name"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Slug Example: sarah-dimas
+	Slug string `json:"slug"`
+
+	// Title Example: The Wedding of Sarah & Dimas
+	Title string `json:"title"`
+
+	// TotalBudget Example: 175000000
+	TotalBudget int64     `json:"total_budget"`
+	UpdatedAt   time.Time `json:"updated_at"`
+
+	// VenueName Example: The Dharmawangsa Hotel, Jakarta Selatan
+	VenueName string `json:"venue_name"`
+
+	// WeddingDate Example: 2026-12-12
+	WeddingDate *string `json:"wedding_date,omitempty"`
+}
+
+// WeddingEvent defines model for WeddingEvent.
+type WeddingEvent struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// EndTime Example: 10:30 WIB
+	EndTime string             `json:"end_time"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// Location Example: Masjid Agung Al-Azhar
+	Location  string `json:"location"`
+	SortOrder int    `json:"sort_order"`
+
+	// StartTime Example: 08:00 WIB
+	StartTime string             `json:"start_time"`
+	Status    WeddingEventStatus `json:"status"`
+
+	// Title Example: Akad Nikah & Sungkeman
+	Title     string             `json:"title"`
+	UpdatedAt time.Time          `json:"updated_at"`
+	WeddingId openapi_types.UUID `json:"wedding_id"`
+}
+
+// WeddingEventStatus defines model for WeddingEventStatus.
+type WeddingEventStatus string
+
+// EventId defines model for EventId.
+type EventId = openapi_types.UUID
+
 // InvitationId defines model for InvitationId.
 type InvitationId = openapi_types.UUID
+
+// TaskId defines model for TaskId.
+type TaskId = openapi_types.UUID
 
 // UserId defines model for UserId.
 type UserId = openapi_types.UUID
@@ -253,6 +398,21 @@ type CreateCoupleInvitationJSONRequestBody = CreateCoupleInvitationRequest
 
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = UpdateProfileRequest
+
+// CreateChecklistTaskJSONRequestBody defines body for CreateChecklistTask for application/json ContentType.
+type CreateChecklistTaskJSONRequestBody = CreateChecklistTaskRequest
+
+// UpdateChecklistTaskJSONRequestBody defines body for UpdateChecklistTask for application/json ContentType.
+type UpdateChecklistTaskJSONRequestBody = UpdateChecklistTaskRequest
+
+// CreateWeddingEventJSONRequestBody defines body for CreateWeddingEvent for application/json ContentType.
+type CreateWeddingEventJSONRequestBody = CreateWeddingEventRequest
+
+// UpdateWeddingEventJSONRequestBody defines body for UpdateWeddingEvent for application/json ContentType.
+type UpdateWeddingEventJSONRequestBody = UpdateWeddingEventRequest
+
+// UpsertMyWeddingJSONRequestBody defines body for UpsertMyWedding for application/json ContentType.
+type UpsertMyWeddingJSONRequestBody = UpsertWeddingRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -298,6 +458,36 @@ type ServerInterface interface {
 	// UpdateMyProfile Ubah nama user login
 	// (PATCH /api/users/me)
 	UpdateMyProfile(c *gin.Context)
+	// ListChecklistTasks Daftar checklist persiapan pernikahan
+	// (GET /api/wedding/checklist)
+	ListChecklistTasks(c *gin.Context)
+	// CreateChecklistTask Tambah tugas checklist baru
+	// (POST /api/wedding/checklist)
+	CreateChecklistTask(c *gin.Context)
+	// DeleteChecklistTask Hapus tugas checklist
+	// (DELETE /api/wedding/checklist/{taskId})
+	DeleteChecklistTask(c *gin.Context, taskId TaskId)
+	// UpdateChecklistTask Perbarui tugas checklist (termasuk toggle is_completed)
+	// (PATCH /api/wedding/checklist/{taskId})
+	UpdateChecklistTask(c *gin.Context, taskId TaskId)
+	// ListWeddingEvents Daftar rundown acara pernikahan
+	// (GET /api/wedding/events)
+	ListWeddingEvents(c *gin.Context)
+	// CreateWeddingEvent Tambah sesi acara ke rundown pernikahan
+	// (POST /api/wedding/events)
+	CreateWeddingEvent(c *gin.Context)
+	// DeleteWeddingEvent Hapus sesi acara pernikahan
+	// (DELETE /api/wedding/events/{eventId})
+	DeleteWeddingEvent(c *gin.Context, eventId EventId)
+	// UpdateWeddingEvent Perbarui sesi acara pernikahan
+	// (PATCH /api/wedding/events/{eventId})
+	UpdateWeddingEvent(c *gin.Context, eventId EventId)
+	// GetMyWedding Ambil detail workspace pernikahan aktif (shared antar pasangan)
+	// (GET /api/wedding/me)
+	GetMyWedding(c *gin.Context)
+	// UpsertMyWedding Buat atau perbarui detail workspace pernikahan (judul, mempelai, tanggal, venue, slug)
+	// (PUT /api/wedding/me)
+	UpsertMyWedding(c *gin.Context)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -581,6 +771,184 @@ func (siw *ServerInterfaceWrapper) UpdateMyProfile(c *gin.Context) {
 	siw.Handler.UpdateMyProfile(c)
 }
 
+// ListChecklistTasks operation middleware
+func (siw *ServerInterfaceWrapper) ListChecklistTasks(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListChecklistTasks(c)
+}
+
+// CreateChecklistTask operation middleware
+func (siw *ServerInterfaceWrapper) CreateChecklistTask(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateChecklistTask(c)
+}
+
+// DeleteChecklistTask operation middleware
+func (siw *ServerInterfaceWrapper) DeleteChecklistTask(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", c.Param("taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter taskId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteChecklistTask(c, taskId)
+}
+
+// UpdateChecklistTask operation middleware
+func (siw *ServerInterfaceWrapper) UpdateChecklistTask(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", c.Param("taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter taskId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateChecklistTask(c, taskId)
+}
+
+// ListWeddingEvents operation middleware
+func (siw *ServerInterfaceWrapper) ListWeddingEvents(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListWeddingEvents(c)
+}
+
+// CreateWeddingEvent operation middleware
+func (siw *ServerInterfaceWrapper) CreateWeddingEvent(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateWeddingEvent(c)
+}
+
+// DeleteWeddingEvent operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWeddingEvent(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "eventId" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "eventId", c.Param("eventId"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter eventId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteWeddingEvent(c, eventId)
+}
+
+// UpdateWeddingEvent operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWeddingEvent(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "eventId" -------------
+	var eventId EventId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "eventId", c.Param("eventId"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter eventId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateWeddingEvent(c, eventId)
+}
+
+// GetMyWedding operation middleware
+func (siw *ServerInterfaceWrapper) GetMyWedding(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMyWedding(c)
+}
+
+// UpsertMyWedding operation middleware
+func (siw *ServerInterfaceWrapper) UpsertMyWedding(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpsertMyWedding(c)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -621,6 +989,16 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/api/admin/users", wrapper.AdminListUsers)
 	router.PUT(options.BaseURL+"/api/admin/users/:userId/roles", wrapper.AdminSetUserRoles)
 	router.PUT(options.BaseURL+"/api/admin/users/:userId/subscription", wrapper.AdminSetUserSubscription)
+	router.GET(options.BaseURL+"/api/wedding/me", wrapper.GetMyWedding)
+	router.PUT(options.BaseURL+"/api/wedding/me", wrapper.UpsertMyWedding)
+	router.GET(options.BaseURL+"/api/wedding/events", wrapper.ListWeddingEvents)
+	router.POST(options.BaseURL+"/api/wedding/events", wrapper.CreateWeddingEvent)
+	router.DELETE(options.BaseURL+"/api/wedding/events/:eventId", wrapper.DeleteWeddingEvent)
+	router.PATCH(options.BaseURL+"/api/wedding/events/:eventId", wrapper.UpdateWeddingEvent)
+	router.GET(options.BaseURL+"/api/wedding/checklist", wrapper.ListChecklistTasks)
+	router.POST(options.BaseURL+"/api/wedding/checklist", wrapper.CreateChecklistTask)
+	router.DELETE(options.BaseURL+"/api/wedding/checklist/:taskId", wrapper.DeleteChecklistTask)
+	router.PATCH(options.BaseURL+"/api/wedding/checklist/:taskId", wrapper.UpdateChecklistTask)
 	router.GET(options.BaseURL+"/api/admin/roles", wrapper.AdminListRoles)
 }
 
@@ -1466,6 +1844,501 @@ func (response UpdateMyProfile401JSONResponse) VisitUpdateMyProfileResponse(w ht
 	return err
 }
 
+type ListChecklistTasksRequestObject struct {
+}
+
+type ListChecklistTasksResponseObject interface {
+	VisitListChecklistTasksResponse(w http.ResponseWriter) error
+}
+
+type ListChecklistTasks200JSONResponse []ChecklistTask
+
+func (response ListChecklistTasks200JSONResponse) VisitListChecklistTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListChecklistTasks401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListChecklistTasks401JSONResponse) VisitListChecklistTasksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateChecklistTaskRequestObject struct {
+	Body *CreateChecklistTaskJSONRequestBody
+}
+
+type CreateChecklistTaskResponseObject interface {
+	VisitCreateChecklistTaskResponse(w http.ResponseWriter) error
+}
+
+type CreateChecklistTask201JSONResponse ChecklistTask
+
+func (response CreateChecklistTask201JSONResponse) VisitCreateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateChecklistTask400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateChecklistTask400JSONResponse) VisitCreateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateChecklistTask401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateChecklistTask401JSONResponse) VisitCreateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteChecklistTaskRequestObject struct {
+	TaskId TaskId `json:"taskId"`
+}
+
+type DeleteChecklistTaskResponseObject interface {
+	VisitDeleteChecklistTaskResponse(w http.ResponseWriter) error
+}
+
+type DeleteChecklistTask204Response struct {
+}
+
+func (response DeleteChecklistTask204Response) VisitDeleteChecklistTaskResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteChecklistTask401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteChecklistTask401JSONResponse) VisitDeleteChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteChecklistTask404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteChecklistTask404JSONResponse) VisitDeleteChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateChecklistTaskRequestObject struct {
+	TaskId TaskId `json:"taskId"`
+	Body   *UpdateChecklistTaskJSONRequestBody
+}
+
+type UpdateChecklistTaskResponseObject interface {
+	VisitUpdateChecklistTaskResponse(w http.ResponseWriter) error
+}
+
+type UpdateChecklistTask200JSONResponse ChecklistTask
+
+func (response UpdateChecklistTask200JSONResponse) VisitUpdateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateChecklistTask400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateChecklistTask400JSONResponse) VisitUpdateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateChecklistTask401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateChecklistTask401JSONResponse) VisitUpdateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateChecklistTask404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateChecklistTask404JSONResponse) VisitUpdateChecklistTaskResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWeddingEventsRequestObject struct {
+}
+
+type ListWeddingEventsResponseObject interface {
+	VisitListWeddingEventsResponse(w http.ResponseWriter) error
+}
+
+type ListWeddingEvents200JSONResponse []WeddingEvent
+
+func (response ListWeddingEvents200JSONResponse) VisitListWeddingEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWeddingEvents401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListWeddingEvents401JSONResponse) VisitListWeddingEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWeddingEventRequestObject struct {
+	Body *CreateWeddingEventJSONRequestBody
+}
+
+type CreateWeddingEventResponseObject interface {
+	VisitCreateWeddingEventResponse(w http.ResponseWriter) error
+}
+
+type CreateWeddingEvent201JSONResponse WeddingEvent
+
+func (response CreateWeddingEvent201JSONResponse) VisitCreateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWeddingEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateWeddingEvent400JSONResponse) VisitCreateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWeddingEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateWeddingEvent401JSONResponse) VisitCreateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWeddingEventRequestObject struct {
+	EventId EventId `json:"eventId"`
+}
+
+type DeleteWeddingEventResponseObject interface {
+	VisitDeleteWeddingEventResponse(w http.ResponseWriter) error
+}
+
+type DeleteWeddingEvent204Response struct {
+}
+
+func (response DeleteWeddingEvent204Response) VisitDeleteWeddingEventResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteWeddingEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteWeddingEvent401JSONResponse) VisitDeleteWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWeddingEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteWeddingEvent404JSONResponse) VisitDeleteWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWeddingEventRequestObject struct {
+	EventId EventId `json:"eventId"`
+	Body    *UpdateWeddingEventJSONRequestBody
+}
+
+type UpdateWeddingEventResponseObject interface {
+	VisitUpdateWeddingEventResponse(w http.ResponseWriter) error
+}
+
+type UpdateWeddingEvent200JSONResponse WeddingEvent
+
+func (response UpdateWeddingEvent200JSONResponse) VisitUpdateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWeddingEvent400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateWeddingEvent400JSONResponse) VisitUpdateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWeddingEvent401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateWeddingEvent401JSONResponse) VisitUpdateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWeddingEvent404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateWeddingEvent404JSONResponse) VisitUpdateWeddingEventResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyWeddingRequestObject struct {
+}
+
+type GetMyWeddingResponseObject interface {
+	VisitGetMyWeddingResponse(w http.ResponseWriter) error
+}
+
+type GetMyWedding200JSONResponse Wedding
+
+func (response GetMyWedding200JSONResponse) VisitGetMyWeddingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMyWedding204Response struct {
+}
+
+func (response GetMyWedding204Response) VisitGetMyWeddingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetMyWedding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetMyWedding401JSONResponse) VisitGetMyWeddingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpsertMyWeddingRequestObject struct {
+	Body *UpsertMyWeddingJSONRequestBody
+}
+
+type UpsertMyWeddingResponseObject interface {
+	VisitUpsertMyWeddingResponse(w http.ResponseWriter) error
+}
+
+type UpsertMyWedding200JSONResponse Wedding
+
+func (response UpsertMyWedding200JSONResponse) VisitUpsertMyWeddingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpsertMyWedding400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpsertMyWedding400JSONResponse) VisitUpsertMyWeddingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpsertMyWedding401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpsertMyWedding401JSONResponse) VisitUpsertMyWeddingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpsertMyWedding409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UpsertMyWedding409JSONResponse) VisitUpsertMyWeddingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// AdminListRoles Daftar role beserta permission-nya (permission roles:read)
@@ -1510,6 +2383,36 @@ type StrictServerInterface interface {
 	// UpdateMyProfile Ubah nama user login
 	// (PATCH /api/users/me)
 	UpdateMyProfile(ctx context.Context, request UpdateMyProfileRequestObject) (UpdateMyProfileResponseObject, error)
+	// ListChecklistTasks Daftar checklist persiapan pernikahan
+	// (GET /api/wedding/checklist)
+	ListChecklistTasks(ctx context.Context, request ListChecklistTasksRequestObject) (ListChecklistTasksResponseObject, error)
+	// CreateChecklistTask Tambah tugas checklist baru
+	// (POST /api/wedding/checklist)
+	CreateChecklistTask(ctx context.Context, request CreateChecklistTaskRequestObject) (CreateChecklistTaskResponseObject, error)
+	// DeleteChecklistTask Hapus tugas checklist
+	// (DELETE /api/wedding/checklist/{taskId})
+	DeleteChecklistTask(ctx context.Context, request DeleteChecklistTaskRequestObject) (DeleteChecklistTaskResponseObject, error)
+	// UpdateChecklistTask Perbarui tugas checklist (termasuk toggle is_completed)
+	// (PATCH /api/wedding/checklist/{taskId})
+	UpdateChecklistTask(ctx context.Context, request UpdateChecklistTaskRequestObject) (UpdateChecklistTaskResponseObject, error)
+	// ListWeddingEvents Daftar rundown acara pernikahan
+	// (GET /api/wedding/events)
+	ListWeddingEvents(ctx context.Context, request ListWeddingEventsRequestObject) (ListWeddingEventsResponseObject, error)
+	// CreateWeddingEvent Tambah sesi acara ke rundown pernikahan
+	// (POST /api/wedding/events)
+	CreateWeddingEvent(ctx context.Context, request CreateWeddingEventRequestObject) (CreateWeddingEventResponseObject, error)
+	// DeleteWeddingEvent Hapus sesi acara pernikahan
+	// (DELETE /api/wedding/events/{eventId})
+	DeleteWeddingEvent(ctx context.Context, request DeleteWeddingEventRequestObject) (DeleteWeddingEventResponseObject, error)
+	// UpdateWeddingEvent Perbarui sesi acara pernikahan
+	// (PATCH /api/wedding/events/{eventId})
+	UpdateWeddingEvent(ctx context.Context, request UpdateWeddingEventRequestObject) (UpdateWeddingEventResponseObject, error)
+	// GetMyWedding Ambil detail workspace pernikahan aktif (shared antar pasangan)
+	// (GET /api/wedding/me)
+	GetMyWedding(ctx context.Context, request GetMyWeddingRequestObject) (GetMyWeddingResponseObject, error)
+	// UpsertMyWedding Buat atau perbarui detail workspace pernikahan (judul, mempelai, tanggal, venue, slug)
+	// (PUT /api/wedding/me)
+	UpsertMyWedding(ctx context.Context, request UpsertMyWeddingRequestObject) (UpsertMyWeddingResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx *gin.Context, request any) (any, error)
@@ -1945,61 +2848,362 @@ func (sh *strictHandler) UpdateMyProfile(ctx *gin.Context) {
 	}
 }
 
+// ListChecklistTasks operation middleware
+func (sh *strictHandler) ListChecklistTasks(ctx *gin.Context) {
+	var request ListChecklistTasksRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListChecklistTasks(ctx, request.(ListChecklistTasksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListChecklistTasks")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListChecklistTasksResponseObject); ok {
+		if err := validResponse.VisitListChecklistTasksResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateChecklistTask operation middleware
+func (sh *strictHandler) CreateChecklistTask(ctx *gin.Context) {
+	var request CreateChecklistTaskRequestObject
+
+	var body CreateChecklistTaskJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateChecklistTask(ctx, request.(CreateChecklistTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateChecklistTask")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateChecklistTaskResponseObject); ok {
+		if err := validResponse.VisitCreateChecklistTaskResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteChecklistTask operation middleware
+func (sh *strictHandler) DeleteChecklistTask(ctx *gin.Context, taskId TaskId) {
+	var request DeleteChecklistTaskRequestObject
+
+	request.TaskId = taskId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteChecklistTask(ctx, request.(DeleteChecklistTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteChecklistTask")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteChecklistTaskResponseObject); ok {
+		if err := validResponse.VisitDeleteChecklistTaskResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateChecklistTask operation middleware
+func (sh *strictHandler) UpdateChecklistTask(ctx *gin.Context, taskId TaskId) {
+	var request UpdateChecklistTaskRequestObject
+
+	request.TaskId = taskId
+
+	var body UpdateChecklistTaskJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateChecklistTask(ctx, request.(UpdateChecklistTaskRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateChecklistTask")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateChecklistTaskResponseObject); ok {
+		if err := validResponse.VisitUpdateChecklistTaskResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListWeddingEvents operation middleware
+func (sh *strictHandler) ListWeddingEvents(ctx *gin.Context) {
+	var request ListWeddingEventsRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListWeddingEvents(ctx, request.(ListWeddingEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListWeddingEvents")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListWeddingEventsResponseObject); ok {
+		if err := validResponse.VisitListWeddingEventsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateWeddingEvent operation middleware
+func (sh *strictHandler) CreateWeddingEvent(ctx *gin.Context) {
+	var request CreateWeddingEventRequestObject
+
+	var body CreateWeddingEventJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateWeddingEvent(ctx, request.(CreateWeddingEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateWeddingEvent")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateWeddingEventResponseObject); ok {
+		if err := validResponse.VisitCreateWeddingEventResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteWeddingEvent operation middleware
+func (sh *strictHandler) DeleteWeddingEvent(ctx *gin.Context, eventId EventId) {
+	var request DeleteWeddingEventRequestObject
+
+	request.EventId = eventId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteWeddingEvent(ctx, request.(DeleteWeddingEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteWeddingEvent")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteWeddingEventResponseObject); ok {
+		if err := validResponse.VisitDeleteWeddingEventResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateWeddingEvent operation middleware
+func (sh *strictHandler) UpdateWeddingEvent(ctx *gin.Context, eventId EventId) {
+	var request UpdateWeddingEventRequestObject
+
+	request.EventId = eventId
+
+	var body UpdateWeddingEventJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateWeddingEvent(ctx, request.(UpdateWeddingEventRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateWeddingEvent")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpdateWeddingEventResponseObject); ok {
+		if err := validResponse.VisitUpdateWeddingEventResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyWedding operation middleware
+func (sh *strictHandler) GetMyWedding(ctx *gin.Context) {
+	var request GetMyWeddingRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMyWedding(ctx, request.(GetMyWeddingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyWedding")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetMyWeddingResponseObject); ok {
+		if err := validResponse.VisitGetMyWeddingResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpsertMyWedding operation middleware
+func (sh *strictHandler) UpsertMyWedding(ctx *gin.Context) {
+	var request UpsertMyWeddingRequestObject
+
+	var body UpsertMyWeddingJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpsertMyWedding(ctx, request.(UpsertMyWeddingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpsertMyWedding")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(UpsertMyWeddingResponseObject); ok {
+		if err := validResponse.VisitUpsertMyWeddingResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"BzpH0Oyps9di6gKz/XQPVw//HwAA//8=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
