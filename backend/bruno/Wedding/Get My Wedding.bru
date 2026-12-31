@@ -1,0 +1,26 @@
+meta {
+  name: Get My Wedding
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/api/wedding/me
+  body: none
+  auth: bearer
+}
+
+headers {
+  Origin: {{url}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  # Get My Wedding
+  Mengambil detail workspace pernikahan aktif (shared antar pasangan yang terhubung).
+  - `200 OK`: Mengembalikan objek Wedding.
+  - `401 Unauthorized`: Sesi tidak valid.
+}

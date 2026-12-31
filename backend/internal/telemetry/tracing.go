@@ -8,6 +8,7 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -18,6 +19,16 @@ import (
 // StartSpan starts a child OpenTelemetry span under ctx.
 func StartSpan(ctx context.Context, name string, attrs ...attribute.KeyValue) (context.Context, trace.Span) {
 	return otel.Tracer("jadisah-backend").Start(ctx, name, trace.WithAttributes(attrs...))
+}
+
+// RecordError records err on span and marks the span status as Error.
+// It is safe to call with a nil span or nil err.
+func RecordError(span trace.Span, err error) {
+	if span == nil || err == nil {
+		return
+	}
+	span.RecordError(err)
+	span.SetStatus(codes.Error, err.Error())
 }
 
 // InitTracer initializes the global OpenTelemetry TracerProvider using OTLP gRPC.

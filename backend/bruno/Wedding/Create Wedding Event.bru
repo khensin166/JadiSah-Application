@@ -1,0 +1,29 @@
+meta {
+  name: Create Wedding Event
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{url}}/api/wedding/events
+  body: json
+  auth: bearer
+}
+
+headers {
+  Origin: {{url}}
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "title": "Akad Nikah & Sungkeman",
+    "start_time": "08:00 WIB",
+    "end_time": "10:30 WIB",
+    "location": "Masjid Agung Al-Azhar, Jakarta Selatan",
+    "status": "upcoming"
+  }
+}

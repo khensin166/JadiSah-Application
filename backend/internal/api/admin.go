@@ -47,6 +47,7 @@ func (s *Server) AdminListRoles(c *gin.Context) {
 
 	var roles []models.Role
 	if err := s.db.WithContext(ctx).Preload("Permissions").Order("name").Find(&roles).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to fetch roles"})
 		return
 	}
@@ -94,6 +95,7 @@ func (s *Server) AdminListUsers(c *gin.Context, params apigen.AdminListUsersPara
 
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to count users"})
 		return
 	}
@@ -105,6 +107,7 @@ func (s *Server) AdminListUsers(c *gin.Context, params apigen.AdminListUsersPara
 		Limit(perPage).
 		Find(&users).Error
 	if err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to fetch users"})
 		return
 	}
@@ -180,6 +183,7 @@ func (s *Server) AdminSetUserRoles(c *gin.Context, userId apigen.UserId) {
 	case errors.Is(err, errUnknownRole):
 		c.JSON(http.StatusBadRequest, apigen.BadRequest{Message: "one or more roles do not exist"})
 	case err != nil:
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to update roles"})
 	default:
 		c.JSON(http.StatusOK, toAdminUser(user))
@@ -220,6 +224,7 @@ func (s *Server) AdminSetUserSubscription(c *gin.Context, userId apigen.UserId) 
 			c.JSON(http.StatusNotFound, apigen.NotFound{Message: "user not found"})
 			return
 		}
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to fetch user"})
 		return
 	}
@@ -229,11 +234,13 @@ func (s *Server) AdminSetUserSubscription(c *gin.Context, userId apigen.UserId) 
 		"subscription_expires_at": req.ExpiresAt,
 	}).Error
 	if err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to update subscription"})
 		return
 	}
 
 	if err := db.Preload("Roles").First(&user, "id = ?", userId).Error; err != nil {
+		telemetry.RecordError(span, err)
 		c.JSON(http.StatusInternalServerError, apigen.Error{Message: "failed to reload user"})
 		return
 	}

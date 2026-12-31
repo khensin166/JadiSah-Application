@@ -32,6 +32,8 @@ tags:
     description: Profil pengguna yang sedang login
   - name: couples
     description: Penautan akun pasangan
+  - name: wedding
+    description: Workspace pernikahan, rundown acara, & checklist persiapan
   - name: admin
     description: Manajemen pengguna, role, dan subscription (IAM)
 
@@ -479,6 +481,185 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  # ──────────────────────────────────────────────────────────────────────────
+  # WEDDING WORKSPACE, RUNDOWN EVENTS & CHECKLIST
+  # ──────────────────────────────────────────────────────────────────────────
+  /api/wedding/me:
+    get:
+      operationId: getMyWedding
+      tags: [wedding]
+      summary: Ambil detail workspace pernikahan aktif (shared antar pasangan)
+      responses:
+        "200":
+          description: Detail workspace pernikahan aktif
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wedding"
+        "204":
+          description: Admin Concierge Mode tanpa workspace pernikahan
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      operationId: upsertMyWedding
+      tags: [wedding]
+      summary: Buat atau perbarui detail workspace pernikahan (judul, mempelai, tanggal, venue, slug)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertWeddingRequest"
+      responses:
+        "200":
+          description: Detail workspace pernikahan tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wedding"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/wedding/events:
+    get:
+      operationId: listWeddingEvents
+      tags: [wedding]
+      summary: Daftar rundown acara pernikahan
+      responses:
+        "200":
+          description: Daftar sesi acara
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeddingEvent"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      operationId: createWeddingEvent
+      tags: [wedding]
+      summary: Tambah sesi acara ke rundown pernikahan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWeddingEventRequest"
+      responses:
+        "201":
+          description: Sesi acara berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeddingEvent"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/wedding/events/{eventId}:
+    patch:
+      operationId: updateWeddingEvent
+      tags: [wedding]
+      summary: Perbarui sesi acara pernikahan
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWeddingEventRequest"
+      responses:
+        "200":
+          description: Sesi acara diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeddingEvent"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteWeddingEvent
+      tags: [wedding]
+      summary: Hapus sesi acara pernikahan
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "204":
+          description: Sesi acara dihapus
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/wedding/checklist:
+    get:
+      operationId: listChecklistTasks
+      tags: [wedding]
+      summary: Daftar checklist persiapan pernikahan
+      responses:
+        "200":
+          description: Daftar checklist
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChecklistTask"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      operationId: createChecklistTask
+      tags: [wedding]
+      summary: Tambah tugas checklist baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChecklistTaskRequest"
+      responses:
+        "201":
+          description: Tugas checklist berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChecklistTask"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/wedding/checklist/{taskId}:
+    patch:
+      operationId: updateChecklistTask
+      tags: [wedding]
+      summary: Perbarui tugas checklist (termasuk toggle is_completed)
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateChecklistTaskRequest"
+      responses:
+        "200":
+          description: Tugas checklist diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChecklistTask"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteChecklistTask
+      tags: [wedding]
+      summary: Hapus tugas checklist
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      responses:
+        "204":
+          description: Tugas checklist dihapus
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api/admin/roles:
     get:
       operationId: adminListRoles
@@ -514,6 +695,16 @@ components:
       schema: { type: string, format: uuid }
     UserId:
       name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    TaskId:
+      name: taskId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -769,3 +960,101 @@ components:
         permissions:
           type: array
           items: { type: string, example: "users:read" }
+
+    # ── Wedding Workspace, Events & Checklist ──────────────────────────────
+    WeddingEventStatus:
+      type: string
+      enum: [upcoming, ongoing, completed]
+
+    Wedding:
+      type: object
+      required: [id, title, bride_name, groom_name, venue_name, slug, total_budget, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        couple_link_id: { type: string, format: uuid, nullable: true }
+        title: { type: string, example: "The Wedding of Sarah & Dimas" }
+        bride_name: { type: string, example: "Sarah Amanda" }
+        groom_name: { type: string, example: "Dimas Prasetyo" }
+        wedding_date: { type: string, nullable: true, example: "2026-12-12" }
+        venue_name: { type: string, example: "The Dharmawangsa Hotel, Jakarta Selatan" }
+        slug: { type: string, example: "sarah-dimas" }
+        total_budget: { type: integer, format: int64, example: 175000000 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpsertWeddingRequest:
+      type: object
+      required: [title, bride_name, groom_name, slug]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 150 }
+        bride_name: { type: string, minLength: 1, maxLength: 120 }
+        groom_name: { type: string, minLength: 1, maxLength: 120 }
+        wedding_date: { type: string, nullable: true, example: "2026-12-12" }
+        venue_name: { type: string, maxLength: 255 }
+        slug: { type: string, minLength: 3, maxLength: 100 }
+
+    WeddingEvent:
+      type: object
+      required: [id, wedding_id, title, start_time, end_time, location, status, sort_order, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        wedding_id: { type: string, format: uuid }
+        title: { type: string, example: "Akad Nikah & Sungkeman" }
+        start_time: { type: string, example: "08:00 WIB" }
+        end_time: { type: string, example: "10:30 WIB" }
+        location: { type: string, example: "Masjid Agung Al-Azhar" }
+        status: { $ref: "#/components/schemas/WeddingEventStatus" }
+        sort_order: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateWeddingEventRequest:
+      type: object
+      required: [title, start_time, end_time]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        start_time: { type: string, minLength: 1, maxLength: 50 }
+        end_time: { type: string, minLength: 1, maxLength: 50 }
+        location: { type: string, maxLength: 255 }
+        status: { $ref: "#/components/schemas/WeddingEventStatus" }
+        sort_order: { type: integer }
+
+    UpdateWeddingEventRequest:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        start_time: { type: string, minLength: 1, maxLength: 50 }
+        end_time: { type: string, minLength: 1, maxLength: 50 }
+        location: { type: string, maxLength: 255 }
+        status: { $ref: "#/components/schemas/WeddingEventStatus" }
+        sort_order: { type: integer }
+
+    ChecklistTask:
+      type: object
+      required: [id, wedding_id, title, category, due_date, is_completed, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        wedding_id: { type: string, format: uuid }
+        title: { type: string, example: "Food tasting menu buffet" }
+        category: { type: string, example: "Catering" }
+        due_date: { type: string, example: "15 Okt 2026" }
+        is_completed: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateChecklistTaskRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 255 }
+        category: { type: string, maxLength: 100 }
+        due_date: { type: string, maxLength: 50 }
+        is_completed: { type: boolean }
+
+    UpdateChecklistTaskRequest:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 255 }
+        category: { type: string, maxLength: 100 }
+        due_date: { type: string, maxLength: 50 }
+        is_completed: { type: boolean }
